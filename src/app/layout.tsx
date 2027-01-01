@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Daily Zen — Өдөр бүр өөртөө",
   description: "Өдөр тутмын дадал, ажлаа тэмдэглэж, тайван ахиц гарга.",
-  manifest: "/manifest.webmanifest",
+  manifest: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/manifest.webmanifest`,
   appleWebApp: {
     capable: true,
     title: "Daily Zen",

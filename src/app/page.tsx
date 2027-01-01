@@ -17,18 +17,17 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-
-type Avatar = "male" | "female";
-type Kind = "habit" | "task";
-type Routine = { id: number; title: string; kind: Kind };
-type Checkin = { routineId: number; date: string; completed: number };
-type Dashboard = {
-  profile: { avatar: Avatar | null };
-  routines: Routine[];
-  checkins: Checkin[];
-};
+import {
+  addRoutine as addRoutineToStore,
+  deleteRoutine as deleteRoutineFromStore,
+  getDashboard,
+  saveAvatar,
+  saveCheckin,
+} from "@/lib/indexed-db";
+import type { Avatar, Dashboard, Kind, Routine } from "@/lib/indexed-db";
 
 const dayLabels = ["Ня", "Да", "Мя", "Лх", "Пү", "Ба", "Бя"];
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 function localDate(date: Date) {
   const year = date.getFullYear();
@@ -40,6 +39,10 @@ function localDate(date: Date) {
 function formatDate(date: Date) {
   const weekdays = ["Ням гараг", "Даваа гараг", "Мягмар гараг", "Лхагва гараг", "Пүрэв гараг", "Баасан гараг", "Бямба гараг"];
   return `${weekdays[date.getDay()]}, ${date.getFullYear()} оны ${date.getMonth() + 1}-р сарын ${date.getDate()}`;
+}
+
+function assetUrl(path: string) {
+  return `${BASE_PATH}${path}`;
 }
 
 function applyTheme(theme: "light" | "dark") {
@@ -57,21 +60,13 @@ export default function Home() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [today] = useState(() => localDate(new Date()));
-  const [rangeStart] = useState(() => {
-    const start = new Date();
-    start.setDate(start.getDate() - 6);
-    return localDate(start);
-  });
+  const [today, setToday] = useState("");
+  const [rangeStart, setRangeStart] = useState("");
   const lastReminderAt = useRef(0);
 
   const loadDashboard = useCallback(async () => {
-    const response = await fetch(
-      `/api/dashboard?today=${today}&start=${rangeStart}`,
-      { cache: "no-store" },
-    );
-    if (!response.ok) throw new Error("Мэдээлэл ачаалж чадсангүй.");
-    setDashboard((await response.json()) as Dashboard);
+    if (!today || !rangeStart) return;
+    setDashboard(await getDashboard(rangeStart, today));
   }, [rangeStart, today]);
 
   useEffect(() => {
@@ -79,16 +74,29 @@ export default function Home() {
     const initialTheme = savedTheme === "dark" ? "dark" : "light";
     applyTheme(initialTheme);
     setTheme(initialTheme);
+    setReminderEnabled(localStorage.getItem("daily-zen-reminders") === "on");
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register(`${basePath}/sw.js`, { scope: `${basePath}/` })
+        .catch(() => setError("Аппын офлайн тохиргоог эхлүүлж чадсангүй."));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!today || !rangeStart) {
+      const currentDate = new Date();
+      const start = new Date(currentDate);
+      start.setDate(start.getDate() - 6);
+      setToday(localDate(currentDate));
+      setRangeStart(localDate(start));
+      return;
+    }
+
     loadDashboard().catch((cause: unknown) =>
       setError(cause instanceof Error ? cause.message : "Алдаа гарлаа."),
     );
-    setReminderEnabled(localStorage.getItem("daily-zen-reminders") === "on");
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        setError("Аппын офлайн тохиргоог эхлүүлж чадсангүй.");
-      });
-    }
-  }, [loadDashboard]);
+  }, [loadDashboard, rangeStart, today]);
 
   function toggleTheme() {
     const nextTheme = theme === "light" ? "dark" : "light";
@@ -121,7 +129,7 @@ export default function Home() {
           .then((registration) =>
             registration.showNotification("Daily Zen — жижигхэн сануулга", {
               body: `Өнөөдрийн ${remainingCount} зүйл хүлээж байна. Өөртөө хэдхэн минут гаргаарай.`,
-              icon: "/icon.svg",
+              icon: assetUrl("/icon.svg?v=2"),
             }),
           )
           .catch(() => setError("Сануулагч илгээж чадсангүй."));
@@ -136,12 +144,7 @@ export default function Home() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ avatar }),
-      });
-      if (!response.ok) throw new Error("Аватар хадгалж чадсангүй.");
+      await saveAvatar(avatar);
       await loadDashboard();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Алдаа гарлаа.");
@@ -152,6 +155,7 @@ export default function Home() {
 
   async function toggleRoutine(routine: Routine) {
     const completed = !completedIds.has(routine.id);
+    const previousDashboard = dashboard;
     setError("");
     setDashboard((current) =>
       current
@@ -161,20 +165,15 @@ export default function Home() {
               ...current.checkins.filter(
                 (item) => !(item.routineId === routine.id && item.date === today),
               ),
-              { routineId: routine.id, date: today, completed: Number(completed) },
+              { routineId: routine.id, date: today, completed },
             ],
           }
         : current,
     );
     try {
-      const response = await fetch("/api/checkins", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ routineId: routine.id, date: today, completed }),
-      });
-      if (!response.ok) throw new Error("Тэмдэглэл хадгалагдсангүй.");
+      await saveCheckin({ routineId: routine.id, date: today, completed });
     } catch (cause) {
-      await loadDashboard();
+      setDashboard(previousDashboard);
       setError(cause instanceof Error ? cause.message : "Алдаа гарлаа.");
     }
   }
@@ -182,18 +181,12 @@ export default function Home() {
   async function addRoutine(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const title = String(formData.get("title") ?? "");
-    const kind = String(formData.get("kind") ?? "habit");
+    const title = String(formData.get("title") ?? "").trim();
+    const kind: Kind = formData.get("kind") === "task" ? "task" : "habit";
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/routines", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, kind }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Хадгалж чадсангүй.");
+      await addRoutineToStore(title, kind);
       await loadDashboard();
       setModalOpen(false);
     } catch (cause) {
@@ -207,8 +200,7 @@ export default function Home() {
     if (!window.confirm(`“${routine.title}”-ийг жагсаалтаас устгах уу?`)) return;
     setError("");
     try {
-      const response = await fetch(`/api/routines/${routine.id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error("Устгаж чадсангүй.");
+      await deleteRoutineFromStore(routine.id);
       await loadDashboard();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Алдаа гарлаа.");
@@ -267,7 +259,7 @@ export default function Home() {
   if (!dashboard) {
     return (
       <main className="loading-screen">
-        <div className="brand-mark"><Image src="/icon.svg?v=2" width={36} height={36} alt="" unoptimized /></div>
+        <div className="brand-mark"><Image src={assetUrl("/icon.svg?v=2")} width={36} height={36} alt="" unoptimized /></div>
         <p>Өдрөө бэлдэж байна...</p>
         {error && <p className="error-message">{error}</p>}
       </main>
@@ -278,7 +270,7 @@ export default function Home() {
     <main className="app-shell">
       <header className="topbar">
         <Link className="brand" href="/" aria-label="Daily Zen нүүр">
-          <span className="brand-mark"><Image src="/icon.svg?v=2" width={36} height={36} alt="" unoptimized /></span>
+          <span className="brand-mark"><Image src={assetUrl("/icon.svg?v=2")} width={36} height={36} alt="" unoptimized /></span>
           <span>daily<span className="brand-light">zen</span></span>
         </Link>
         <nav className="main-nav" aria-label="Үндсэн цэс">
@@ -492,7 +484,7 @@ export default function Home() {
       {!dashboard.profile.avatar && (
         <div className="modal-backdrop onboarding-backdrop">
           <section className="onboarding-card" aria-labelledby="welcome-title">
-            <div className="onboarding-icon"><Image src="/icon.svg?v=2" width={50} height={50} alt="" unoptimized /></div>
+            <div className="onboarding-icon"><Image src={assetUrl("/icon.svg?v=2")} width={50} height={50} alt="" unoptimized /></div>
             <p className="eyebrow">ТАВТАЙ МОРИЛ</p>
             <h2 id="welcome-title">Эхлээд өөрийгөө сонгоё.</h2>
             <p>Чамд тохирсон Daily Zen-ийг бэлдье.</p>
