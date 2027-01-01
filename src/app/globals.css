@@ -124,7 +124,7 @@ h1, h2, p { margin-top: 0; }
 .modal-heading h2 { font-size: 21px; }
 .close-button { opacity: 1; color: #8c8590; }
 .field-label { display: block; margin: 16px 0 7px; color: #5f5964; font-size: 11px; font-weight: 600; }
-.add-modal input, .add-modal select { width: 100%; height: 42px; padding: 0 12px; outline: none; color: #3d3942; background: var(--control-bg); border: 1px solid var(--control-border); border-radius: 8px; font-size: 12px; }
+.add-modal input, .add-modal select { width: 100%; height: 42px; padding: 0 12px; outline: none; color: #3d3942; background: var(--control-bg); border: 1px solid var(--control-border); border-radius: 8px; font-size: 16px; }
 .add-modal input:focus, .add-modal select:focus { border-color: #9a8bab; box-shadow: 0 0 0 3px #f0ecf4; }
 .add-modal input::placeholder { color: #a49ca7; }
 .submit-button { width: 100%; height: 42px; margin-top: 24px; display: flex; justify-content: center; align-items: center; gap: 7px; color: white; background: #78688d; border: 0; border-radius: 9px; cursor: pointer; font-size: 12px; }
