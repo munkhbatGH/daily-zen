@@ -3,7 +3,6 @@
 import {
   Bell,
   Check,
-  CheckCheck,
   ChevronDown,
   Circle,
   ClipboardList,
@@ -17,6 +16,8 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Report from "@/components/Report";
+import { formatDate, localDate } from "@/lib/dates";
 import {
   addRoutine as addRoutineToStore,
   deleteRoutine as deleteRoutineFromStore,
@@ -26,43 +27,7 @@ import {
 } from "@/lib/indexed-db";
 import type { Avatar, Dashboard, Kind, Routine } from "@/lib/indexed-db";
 
-const dayLabels = ["Ня", "Да", "Мя", "Лх", "Пү", "Ба", "Бя"];
-const monthLabels = [
-  "Нэгдүгээр сар",
-  "Хоёрдугаар сар",
-  "Гуравдугаар сар",
-  "Дөрөвдүгээр сар",
-  "Тавдугаар сар",
-  "Зургаадугаар сар",
-  "Долдугаар сар",
-  "Наймдугаар сар",
-  "Есдүгээр сар",
-  "Аравдугаар сар",
-  "Арван нэгдүгээр сар",
-  "Арван хоёрдугаар сар",
-];
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-type ReportDay = {
-  key: string;
-  label: string;
-  date: number;
-  count: number;
-  total: number;
-  ratio: number;
-  isToday: boolean;
-};
-
-function localDate(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function formatDate(date: Date) {
-  const weekdays = ["Ням гараг", "Даваа гараг", "Мягмар гараг", "Лхагва гараг", "Пүрэв гараг", "Баасан гараг", "Бямба гараг"];
-  return `${weekdays[date.getDay()]}, ${date.getFullYear()} оны ${date.getMonth() + 1}-р сарын ${date.getDate()}`;
-}
 
 function assetUrl(path: string) {
   return `${BASE_PATH}${path}`;
@@ -78,15 +43,12 @@ function applyTheme(theme: "light" | "dark") {
 export default function Home() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [activeTab, setActiveTab] = useState<"today" | "report">("today");
-  const [reportPeriod, setReportPeriod] = useState<"week" | "month">("week");
-  const [selectedReportDate, setSelectedReportDate] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [today, setToday] = useState("");
-  const [selectedReportMonth, setSelectedReportMonth] = useState("");
   const lastReminderAt = useRef(0);
 
   const loadDashboard = useCallback(async () => {
@@ -111,8 +73,6 @@ export default function Home() {
     if (!today) {
       const currentDate = new Date();
       setToday(localDate(currentDate));
-      setSelectedReportDate(localDate(currentDate));
-      setSelectedReportMonth(localDate(currentDate).slice(0, 7));
       return;
     }
 
@@ -253,84 +213,6 @@ export default function Home() {
     void enableReminders();
   }
 
-  const week = useMemo(() => {
-    return Array.from({ length: 7 }, (_, index) => {
-      const date = new Date(`${today}T12:00:00`);
-      date.setDate(date.getDate() - 6 + index);
-      const dateKey = localDate(date);
-      const count = dashboard?.checkins.filter(
-        (item) => item.date === dateKey && item.completed,
-      ).length ?? 0;
-      const total = dashboard?.routines.length ?? 0;
-      return {
-        key: dateKey,
-        label: dayLabels[date.getDay()],
-        date: date.getDate(),
-        count,
-        total,
-        ratio: total ? count / total : 0,
-        isToday: dateKey === today,
-      };
-    });
-  }, [dashboard, today]);
-
-  const month = useMemo(() => {
-    if (!today || !selectedReportMonth) return [];
-    const [year, monthNumber] = selectedReportMonth.split("-").map(Number);
-    if (!year || !monthNumber) return [];
-    const currentYearMonth = today.slice(0, 7);
-    const currentDate = new Date(`${today}T12:00:00`);
-    const total = dashboard?.routines.length ?? 0;
-    const daysInMonth =
-      selectedReportMonth === currentYearMonth
-        ? currentDate.getDate()
-        : new Date(year, monthNumber, 0).getDate();
-    return Array.from({ length: daysInMonth }, (_, index) => {
-      const date = new Date(
-        year,
-        monthNumber - 1,
-        index + 1,
-        12,
-      );
-      const dateKey = localDate(date);
-      const count = dashboard?.checkins.filter(
-        (item) => item.date === dateKey && item.completed,
-      ).length ?? 0;
-      return {
-        key: dateKey,
-        label: dayLabels[date.getDay()],
-        date: date.getDate(),
-        count,
-        total,
-        ratio: total ? count / total : 0,
-        isToday: dateKey === today,
-      };
-    });
-  }, [dashboard, selectedReportMonth, today]);
-
-  const reportYears = useMemo(() => {
-    if (!today) return [];
-    const currentYear = Number(today.slice(0, 4));
-    const recordedYears = (dashboard?.checkins ?? [])
-      .map((checkin) => Number(checkin.date.slice(0, 4)))
-      .filter((year) => Number.isInteger(year) && year <= currentYear);
-    const earliestYear = Math.min(currentYear - 4, ...recordedYears);
-    return Array.from(
-      { length: currentYear - earliestYear + 1 },
-      (_, index) => String(currentYear - index),
-    );
-  }, [dashboard, today]);
-
-  const reportDays: ReportDay[] = reportPeriod === "week" ? week : month;
-  const reportTotal = reportDays.reduce((sum, day) => sum + day.count, 0);
-  const possibleCheckins = routineCount * reportDays.length;
-  const reportPercent = possibleCheckins
-    ? Math.round((reportTotal / possibleCheckins) * 100)
-    : 0;
-  const selectedDay =
-    reportDays.find((day) => day.key === selectedReportDate) ??
-    reportDays[reportDays.length - 1];
-
   if (!dashboard) {
     return (
       <main className="loading-screen">
@@ -398,7 +280,7 @@ export default function Home() {
         </div>
       )}
 
-      {activeTab === "today" ? (
+      {activeTab === "today" && (
         <>
           <section className="welcome-section">
             <div className="welcome-copy">
@@ -494,154 +376,10 @@ export default function Home() {
           </section>
           <footer className="soft-footer"><span>✦</span> Төгс байх албагүй. Өдөр бүр эргэж ирэхэд л болно.</footer>
         </>
-      ) : (
-        <section className="report-page">
-          <p className="eyebrow">ӨӨРИЙН АХИЦАА ХАР</p>
-          <h1>Чиний тайван ахиц.</h1>
-          <p className="welcome-subtitle">
-            {reportPeriod === "week"
-              ? "Сүүлийн 7 хоногийн ахиц."
-              : `${selectedReportMonth.slice(0, 4)} оны ${Number(selectedReportMonth.slice(5, 7))}-р сарын ахиц.`}
-          </p>
-          <div className="report-card">
-            <div className="report-heading">
-              <div>
-                <p className="summary-label">
-                  {reportPeriod === "week" ? "7 хоногийн биелэлт" : "Сарын биелэлт"}
-                </p>
-                <p className="report-score">{reportPercent}<span>%</span></p>
-              </div>
-              <div className="report-heading-actions">
-                <div className="report-period-toggle" aria-label="Тайлангийн хугацаа">
-                  <button
-                    className={reportPeriod === "week" ? "selected" : ""}
-                    aria-pressed={reportPeriod === "week"}
-                    onClick={() => setReportPeriod("week")}
-                  >
-                    7 хоног
-                  </button>
-                  <button
-                    className={reportPeriod === "month" ? "selected" : ""}
-                    aria-pressed={reportPeriod === "month"}
-                    onClick={() => setReportPeriod("month")}
-                  >
-                    Сар
-                  </button>
-                </div>
-                <div className="report-completed"><CheckCheck size={18} /> {reportTotal} зүйл биелүүлсэн</div>
-              </div>
-            </div>
-            {reportPeriod === "month" && (
-              <div className="report-date-picker">
-                <label>
-                  <span>Он</span>
-                  <select
-                    aria-label="Тайлангийн он"
-                    value={selectedReportMonth.slice(0, 4)}
-                    onChange={(event) => {
-                      const year = event.target.value;
-                      const month = selectedReportMonth.slice(5, 7);
-                      const currentMonth = today.slice(5, 7);
-                      const nextMonth =
-                        year === today.slice(0, 4) && Number(month) > Number(currentMonth)
-                          ? currentMonth
-                          : month;
-                      setSelectedReportMonth(`${year}-${nextMonth}`);
-                    }}
-                  >
-                    {reportYears.map((year) => <option key={year} value={year}>{year}</option>)}
-                  </select>
-                </label>
-                <label>
-                  <span>Сар</span>
-                  <select
-                    aria-label="Тайлангийн сар"
-                    value={selectedReportMonth.slice(5, 7)}
-                    onChange={(event) =>
-                      setSelectedReportMonth(
-                        `${selectedReportMonth.slice(0, 4)}-${event.target.value}`,
-                      )
-                    }
-                  >
-                    {monthLabels.map((label, index) => {
-                      const month = String(index + 1).padStart(2, "0");
-                      const isFutureMonth =
-                        selectedReportMonth.slice(0, 4) === today.slice(0, 4) &&
-                        Number(month) > Number(today.slice(5, 7));
-                      return <option key={month} value={month} disabled={isFutureMonth}>{label}</option>;
-                    })}
-                  </select>
-                </label>
-              </div>
-            )}
-            <div
-              className={reportPeriod === "month" ? "week-chart month-chart" : "week-chart"}
-              aria-label={
-                reportPeriod === "week"
-                  ? "Өдөр тус бүрийн биелэлт"
-                  : `${selectedReportMonth.slice(0, 4)} оны ${Number(selectedReportMonth.slice(5, 7))}-р сарын өдөр тус бүрийн биелэлт`
-              }
-            >
-              {reportDays.map((day) => (
-                <button
-                  className={`chart-column${selectedDay?.key === day.key ? " selected" : ""}`}
-                  key={day.key}
-                  aria-label={`${formatDate(new Date(`${day.key}T12:00:00`))}: ${day.count} / ${day.total} зүйл`}
-                  aria-pressed={selectedDay?.key === day.key}
-                  onClick={() => setSelectedReportDate(day.key)}
-                >
-                  <span className="chart-count">{day.count || ""}</span>
-                  <div className="chart-track">
-                    <div
-                      className={day.isToday ? "chart-bar today-bar" : "chart-bar"}
-                      style={{ height: `${Math.max(day.ratio * 100, day.count ? 12 : 4)}%` }}
-                    />
-                  </div>
-                  <span className={day.isToday ? "chart-label current-day" : "chart-label"}>
-                    {day.label}<small>{day.date}</small>
-                  </span>
-                </button>
-              ))}
-            </div>
-            {selectedDay && (
-              <section className="selected-day-detail" aria-live="polite">
-                <div className="selected-day-heading">
-                  <div>
-                    <p className="summary-label">СОНГОСОН ӨДӨР</p>
-                    <h2>{formatDate(new Date(`${selectedDay.key}T12:00:00`))}</h2>
-                  </div>
-                  <span>{selectedDay.count} / {dashboard.routines.length} хийсэн</span>
-                </div>
-                {dashboard.routines.length ? (
-                  <ul className="selected-day-list">
-                    {dashboard.routines.map((routine) => {
-                      const completed = dashboard.checkins.some(
-                        (checkin) =>
-                          checkin.routineId === routine.id &&
-                          checkin.date === selectedDay.key &&
-                          checkin.completed,
-                      );
-                      return (
-                        <li key={routine.id} className={completed ? "completed" : ""}>
-                          {completed ? <Check size={16} /> : <Circle size={16} />}
-                          <span>{routine.title}</span>
-                          <strong>{completed ? "Хийсэн" : "Хийгээгүй"}</strong>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <p className="selected-day-empty">Энэ өдөр бүртгэсэн зүйл алга.</p>
-                )}
-              </section>
-            )}
-          </div>
-          <div className="report-summary">
-            <div className="report-stat"><span className="stat-dot accent-dot" /><span>Нийт биелүүлсэн</span><strong>{reportTotal}</strong></div>
-            <div className="report-stat"><span className="stat-dot peach-dot" /><span>Өдөрт дунджаар</span><strong>{(reportTotal / (reportDays.length || 1)).toFixed(1)}</strong></div>
-          </div>
-        </section>
       )}
+      <div className={activeTab === "report" ? "" : "report-hidden"}>
+        <Report dashboard={dashboard} today={today} />
+      </div>
 
       {modalOpen && (
         <div className="modal-backdrop" onMouseDown={(event) => {

@@ -89,6 +89,7 @@ h1, h2, p { margin-top: 0; }
 .delete-button:hover { color: #b16859; background: #fbf0ed; }
 .soft-footer { margin-top: 26px; color: #99929c; text-align: center; font-size: 11px; }
 .soft-footer span { margin-right: 5px; color: #b99b74; }
+.report-hidden { display: none; }
 .report-page { max-width: 700px; margin: 55px auto; }
 .report-page > .eyebrow { margin-bottom: 10px; }
 .report-page h1 { margin-bottom: 8px; }
