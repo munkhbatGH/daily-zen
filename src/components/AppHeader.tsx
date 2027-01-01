@@ -45,6 +45,12 @@ export default function AppHeader({
     applyTheme(initialTheme);
     setTheme(initialTheme);
     setReminderEnabled(localStorage.getItem("daily-zen-reminders") === "on");
+    const storedReminderAt = Number(
+      localStorage.getItem("daily-zen-last-reminder-at"),
+    );
+    if (Number.isFinite(storedReminderAt)) {
+      lastReminderAt.current = storedReminderAt;
+    }
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
@@ -62,13 +68,18 @@ export default function AppHeader({
       ) {
         navigator.serviceWorker.ready
           .then((registration) =>
-            registration.showNotification("Daily Zen — жижигхэн сануулга", {
-              body: `Өнөөдрийн ${remainingCount} зүйл хүлээж байна. Өөртөө хэдхэн минут гаргаарай.`,
-              icon: `${BASE_PATH}/icon.svg?v=2`,
-            }),
+            registration
+              .showNotification("Daily Zen — жижигхэн сануулга", {
+                body: `Өнөөдрийн ${remainingCount} зүйл хүлээж байна. Өөртөө хэдхэн минут гаргаарай.`,
+                icon: `${BASE_PATH}/icon.svg?v=2`,
+              })
+              .then(() => {
+                const sentAt = Date.now();
+                lastReminderAt.current = sentAt;
+                localStorage.setItem("daily-zen-last-reminder-at", String(sentAt));
+              }),
           )
           .catch(() => setError("Сануулагч илгээж чадсангүй."));
-        lastReminderAt.current = Date.now();
       }
     }, 60 * 1000);
     return () => window.clearInterval(intervalId);
