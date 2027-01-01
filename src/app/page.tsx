@@ -1,14 +1,7 @@
 "use client";
 
 import {
-  Check,
-  ChevronDown,
-  Circle,
-  ClipboardList,
-  Plus,
-  Sparkles,
-  Trash2,
-  X,
+  Check, ChevronDown, Circle, ClipboardList, Plus, Sparkles, Trash2, X
 } from "lucide-react";
 import Image from "next/image";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
@@ -159,97 +152,97 @@ export default function Home() {
       )}
 
       <section className="welcome-section">
-            <div className="welcome-copy">
-              <p className="eyebrow">{formatDate(new Date(`${today}T12:00:00`))}</p>
-              <h1>Өнөөдрийг өөртөө зориул.</h1>
-              <p className="welcome-subtitle">Жижиг алхам бүр чинь чухал шүү.</p>
-            </div>
-            <div className="welcome-art" aria-hidden="true">
-              <div className="sun-shape" />
-              <span className="art-sparkle sparkle-one">✳</span>
-              <span className="art-sparkle sparkle-two">✦</span>
-              <svg className="art-enso" viewBox="0 0 128 128">
-                <path d="M92 34a43 43 0 1 0 4 34" fill="none" stroke="#88799d" strokeLinecap="round" strokeWidth="8" />
-                <circle cx="63" cy="64" r="4" fill="#b99b74" />
-              </svg>
-            </div>
-          </section>
+        <div className="welcome-copy">
+          <p className="eyebrow">{formatDate(new Date(`${today}T12:00:00`))}</p>
+          <h1>Өнөөдрийг өөртөө зориул.</h1>
+          <p className="welcome-subtitle">Жижиг алхам бүр чинь чухал шүү.</p>
+        </div>
+        <div className="welcome-art" aria-hidden="true">
+          <div className="sun-shape" />
+          <span className="art-sparkle sparkle-one">✳</span>
+          <span className="art-sparkle sparkle-two">✦</span>
+          <svg className="art-enso" viewBox="0 0 128 128">
+            <path d="M92 34a43 43 0 1 0 4 34" fill="none" stroke="#88799d" strokeLinecap="round" strokeWidth="8" />
+            <circle cx="63" cy="64" r="4" fill="#b99b74" />
+          </svg>
+        </div>
+      </section>
 
-          <section className="summary-grid" aria-label="Өдрийн явц">
-            <article className="summary-card progress-card">
-              <div className="summary-icon plum"><Sparkles size={19} /></div>
-              <div>
-                <p className="summary-label">Өдрийн явц</p>
-                <p className="summary-value">{completedCount}<span> / {routineCount}</span></p>
-              </div>
-              <div className="progress-ring" style={{ "--progress": `${progress}%` } as React.CSSProperties}>
-                <span>{progress}%</span>
-              </div>
-            </article>
-            <article className="summary-card">
-              <div className="summary-icon peach"><ClipboardList size={19} /></div>
-              <div>
-                <p className="summary-label">Үлдсэн зүйл</p>
-                <p className="summary-value">{remainingCount}<span> зүйл</span></p>
-              </div>
-              <p className="summary-note">{remainingCount ? "Аажуухан л хий" : "Бүгдийг амжууллаа!"}</p>
-            </article>
-          </section>
+      <section className="summary-grid" aria-label="Өдрийн явц">
+        <article className="summary-card progress-card">
+          <div className="summary-icon plum"><Sparkles size={19} /></div>
+          <div>
+            <p className="summary-label">Өдрийн явц</p>
+            <p className="summary-value">{completedCount}<span> / {routineCount}</span></p>
+          </div>
+          <div className="progress-ring" style={{ "--progress": `${progress}%` } as React.CSSProperties}>
+            <span>{progress}%</span>
+          </div>
+        </article>
+        <article className="summary-card">
+          <div className="summary-icon peach"><ClipboardList size={19} /></div>
+          <div>
+            <p className="summary-label">Үлдсэн зүйл</p>
+            <p className="summary-value">{remainingCount}<span> зүйл</span></p>
+          </div>
+          <p className="summary-note">{remainingCount ? "Аажуухан л хий" : "Бүгдийг амжууллаа!"}</p>
+        </article>
+      </section>
 
-          {remainingCount > 0 && (
-            <div className="gentle-reminder" role="status">
-              <span className="reminder-flower">✿</span>
-              <p><strong>Зөөлөн сануулга</strong><br />Өнөөдрийн зүйлс чинь энд хүлээж байна. Өөртөө цаг гаргаарай.</p>
-              <ChevronDown size={18} />
+      {remainingCount > 0 && (
+        <div className="gentle-reminder" role="status">
+          <span className="reminder-flower">✿</span>
+          <p><strong>Зөөлөн сануулга</strong><br />Өнөөдрийн зүйлс чинь энд хүлээж байна. Өөртөө цаг гаргаарай.</p>
+          <ChevronDown size={18} />
+        </div>
+      )}
+
+      <section className="routine-section">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">ӨДӨР ТУТМЫН</p>
+            <h2>Миний жагсаалт</h2>
+          </div>
+          <button className="add-button" onClick={() => setModalOpen(true)}>
+            <Plus size={17} /> Шинээр нэмэх
+          </button>
+        </div>
+        <div className="routine-list">
+          {dashboard.routines.map((routine) => {
+            const isDone = completedIds.has(routine.id);
+            return (
+              <article className={isDone ? "routine-item is-done" : "routine-item"} key={routine.id}>
+                <button
+                  className="check-button"
+                  aria-label={isDone ? `${routine.title} тэмдэглэгээг цуцлах` : `${routine.title} хийсэн гэж тэмдэглэх`}
+                  onClick={() => toggleRoutine(routine)}
+                >
+                  {isDone ? <Check size={17} strokeWidth={2.5} /> : <Circle size={21} strokeWidth={1.5} />}
+                </button>
+                <div className="routine-copy">
+                  <p className="routine-title">{routine.title}</p>
+                  <span className={routine.kind === "habit" ? "type-tag habit-tag" : "type-tag task-tag"}>
+                    {routine.kind === "habit" ? "ЗУРШИЛ" : "АЖИЛ"}
+                  </span>
+                </div>
+                <button
+                  className="delete-button"
+                  aria-label={`${routine.title} устгах`}
+                  onClick={() => deleteRoutine(routine)}
+                >
+                  <Trash2 size={16} />
+                </button>
+              </article>
+            );
+          })}
+          {dashboard.routines.length === 0 && (
+            <div className="empty-list">
+              <p>Жагсаалт одоогоор хоосон байна.</p>
+              <button className="text-button" onClick={() => setModalOpen(true)}>Эхний зүйлээ нэмэх</button>
             </div>
           )}
-
-          <section className="routine-section">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">ӨДӨР ТУТМЫН</p>
-                <h2>Миний жагсаалт</h2>
-              </div>
-              <button className="add-button" onClick={() => setModalOpen(true)}>
-                <Plus size={17} /> Шинээр нэмэх
-              </button>
-            </div>
-            <div className="routine-list">
-              {dashboard.routines.map((routine) => {
-                const isDone = completedIds.has(routine.id);
-                return (
-                  <article className={isDone ? "routine-item is-done" : "routine-item"} key={routine.id}>
-                    <button
-                      className="check-button"
-                      aria-label={isDone ? `${routine.title} тэмдэглэгээг цуцлах` : `${routine.title} хийсэн гэж тэмдэглэх`}
-                      onClick={() => toggleRoutine(routine)}
-                    >
-                      {isDone ? <Check size={17} strokeWidth={2.5} /> : <Circle size={21} strokeWidth={1.5} />}
-                    </button>
-                    <div className="routine-copy">
-                      <p className="routine-title">{routine.title}</p>
-                      <span className={routine.kind === "habit" ? "type-tag habit-tag" : "type-tag task-tag"}>
-                        {routine.kind === "habit" ? "ЗУРШИЛ" : "АЖИЛ"}
-                      </span>
-                    </div>
-                    <button
-                      className="delete-button"
-                      aria-label={`${routine.title} устгах`}
-                      onClick={() => deleteRoutine(routine)}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </article>
-                );
-              })}
-              {dashboard.routines.length === 0 && (
-                <div className="empty-list">
-                  <p>Жагсаалт одоогоор хоосон байна.</p>
-                  <button className="text-button" onClick={() => setModalOpen(true)}>Эхний зүйлээ нэмэх</button>
-                </div>
-              )}
-            </div>
-          </section>
+        </div>
+      </section>
       <footer className="soft-footer"><span>✦</span> Төгс байх албагүй. Өдөр бүр эргэж ирэхэд л болно.</footer>
 
       {modalOpen && (
