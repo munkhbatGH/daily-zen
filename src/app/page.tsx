@@ -1,22 +1,18 @@
 "use client";
 
 import {
-  Bell,
   Check,
   ChevronDown,
   Circle,
   ClipboardList,
-  Moon,
   Plus,
   Sparkles,
-  Sun,
   Trash2,
   X,
 } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Report from "@/components/Report";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import AppHeader from "@/components/AppHeader";
 import { formatDate, localDate } from "@/lib/dates";
 import {
   addRoutine as addRoutineToStore,
@@ -33,40 +29,15 @@ function assetUrl(path: string) {
   return `${BASE_PATH}${path}`;
 }
 
-function applyTheme(theme: "light" | "dark") {
-  document.documentElement.dataset.theme = theme;
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", theme === "dark" ? "#19181e" : "#f6f3ee");
-}
-
 export default function Home() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
-  const [activeTab, setActiveTab] = useState<"today" | "report">("today");
   const [modalOpen, setModalOpen] = useState(false);
-  const [reminderEnabled, setReminderEnabled] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [today, setToday] = useState("");
-  const lastReminderAt = useRef(0);
 
   const loadDashboard = useCallback(async () => {
     setDashboard(await getDashboard());
-  }, []);
-
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("daily-zen-theme");
-    const initialTheme = savedTheme === "dark" ? "dark" : "light";
-    applyTheme(initialTheme);
-    setTheme(initialTheme);
-    setReminderEnabled(localStorage.getItem("daily-zen-reminders") === "on");
-    const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register(`${basePath}/sw.js`, { scope: `${basePath}/` })
-        .catch(() => setError("Аппын офлайн тохиргоог эхлүүлж чадсангүй."));
-    }
   }, []);
 
   useEffect(() => {
@@ -81,13 +52,6 @@ export default function Home() {
     );
   }, [loadDashboard, today]);
 
-  function toggleTheme() {
-    const nextTheme = theme === "light" ? "dark" : "light";
-    applyTheme(nextTheme);
-    localStorage.setItem("daily-zen-theme", nextTheme);
-    setTheme(nextTheme);
-  }
-
   const completedIds = useMemo(() => {
     const set = new Set<number>();
     dashboard?.checkins.forEach((item) => {
@@ -100,28 +64,6 @@ export default function Home() {
   const routineCount = dashboard?.routines.length ?? 0;
   const progress = routineCount ? Math.round((completedCount / routineCount) * 100) : 0;
   const remainingCount = routineCount - completedCount;
-
-  useEffect(() => {
-    if (!reminderEnabled || remainingCount < 1 || !("Notification" in window)) return;
-    const remind = () => {
-      if (
-        Notification.permission === "granted" &&
-        Date.now() - lastReminderAt.current >= 30 * 60 * 1000
-      ) {
-        navigator.serviceWorker.ready
-          .then((registration) =>
-            registration.showNotification("Daily Zen — жижигхэн сануулга", {
-              body: `Өнөөдрийн ${remainingCount} зүйл хүлээж байна. Өөртөө хэдхэн минут гаргаарай.`,
-              icon: assetUrl("/icon.svg?v=2"),
-            }),
-          )
-          .catch(() => setError("Сануулагч илгээж чадсангүй."));
-        lastReminderAt.current = Date.now();
-      }
-    };
-    const intervalId = window.setInterval(remind, 60 * 1000);
-    return () => window.clearInterval(intervalId);
-  }, [reminderEnabled, remainingCount]);
 
   async function chooseAvatar(avatar: Avatar) {
     setBusy(true);
@@ -190,29 +132,6 @@ export default function Home() {
     }
   }
 
-  async function enableReminders() {
-    if (!("Notification" in window)) {
-      setError("Энэ хөтөч мэдэгдэл дэмжихгүй байна.");
-      return;
-    }
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") {
-      setError("Сануулагч асаахын тулд мэдэгдэлд зөвшөөрөл өгнө үү.");
-      return;
-    }
-    localStorage.setItem("daily-zen-reminders", "on");
-    setReminderEnabled(true);
-  }
-
-  function toggleReminders() {
-    if (reminderEnabled) {
-      localStorage.removeItem("daily-zen-reminders");
-      setReminderEnabled(false);
-      return;
-    }
-    void enableReminders();
-  }
-
   if (!dashboard) {
     return (
       <main className="loading-screen">
@@ -225,53 +144,12 @@ export default function Home() {
 
   return (
     <main className="app-shell">
-      <header className="topbar">
-        <Link className="brand" href="/" aria-label="Daily Zen нүүр">
-          <span className="brand-mark"><Image src={assetUrl("/icon.svg?v=2")} width={36} height={36} alt="" unoptimized /></span>
-          <span>daily<span className="brand-light">zen</span></span>
-        </Link>
-        <nav className="main-nav" aria-label="Үндсэн цэс">
-          <button
-            className={activeTab === "today" ? "nav-link active" : "nav-link"}
-            onClick={() => setActiveTab("today")}
-          >
-            Өнөөдөр
-          </button>
-          <button
-            className={activeTab === "report" ? "nav-link active" : "nav-link"}
-            onClick={() => setActiveTab("report")}
-          >
-            Тайлан
-          </button>
-        </nav>
-        <div className="top-actions">
-          <button
-            className="theme-toggle"
-            onClick={toggleTheme}
-            aria-label={theme === "light" ? "Харанхуй горим руу шилжих" : "Гэрэлтэй горим руу шилжих"}
-            title={theme === "light" ? "Харанхуй горим" : "Гэрэлтэй горим"}
-          >
-            {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
-          </button>
-          {reminderEnabled ? (
-            <button className="reminder-status" onClick={toggleReminders}>
-              <Bell size={15} /> Сануулагч асаалттай
-            </button>
-          ) : (
-            <button className="reminder-button" onClick={toggleReminders}>
-              <Bell size={15} /> Сануулагч
-            </button>
-          )}
-          <button
-            className="avatar-button"
-            title="Аватар солих"
-            onClick={() => chooseAvatar(dashboard.profile.avatar === "male" ? "female" : "male")}
-            disabled={busy}
-          >
-            {dashboard.profile.avatar === "female" ? "👩🏻" : "👨🏻"}
-          </button>
-        </div>
-      </header>
+      <AppHeader
+        active="today"
+        dashboard={dashboard}
+        busy={busy}
+        onAvatarChange={chooseAvatar}
+      />
 
       {error && (
         <div className="toast-error" role="alert">
@@ -280,9 +158,7 @@ export default function Home() {
         </div>
       )}
 
-      {activeTab === "today" && (
-        <>
-          <section className="welcome-section">
+      <section className="welcome-section">
             <div className="welcome-copy">
               <p className="eyebrow">{formatDate(new Date(`${today}T12:00:00`))}</p>
               <h1>Өнөөдрийг өөртөө зориул.</h1>
@@ -374,12 +250,7 @@ export default function Home() {
               )}
             </div>
           </section>
-          <footer className="soft-footer"><span>✦</span> Төгс байх албагүй. Өдөр бүр эргэж ирэхэд л болно.</footer>
-        </>
-      )}
-      <div className={activeTab === "report" ? "" : "report-hidden"}>
-        <Report dashboard={dashboard} today={today} />
-      </div>
+      <footer className="soft-footer"><span>✦</span> Төгс байх албагүй. Өдөр бүр эргэж ирэхэд л болно.</footer>
 
       {modalOpen && (
         <div className="modal-backdrop" onMouseDown={(event) => {
@@ -402,21 +273,6 @@ export default function Home() {
         </div>
       )}
 
-      {!dashboard.profile.avatar && (
-        <div className="modal-backdrop onboarding-backdrop">
-          <section className="onboarding-card" aria-labelledby="welcome-title">
-            <div className="onboarding-icon"><Image src={assetUrl("/icon.svg?v=2")} width={50} height={50} alt="" unoptimized /></div>
-            <p className="eyebrow">ТАВТАЙ МОРИЛ</p>
-            <h2 id="welcome-title">Эхлээд өөрийгөө сонгоё.</h2>
-            <p>Чамд тохирсон Daily Zen-ийг бэлдье.</p>
-            <div className="avatar-choices">
-              <button disabled={busy} onClick={() => chooseAvatar("female")}><span>👩🏻</span><strong>Эмэгтэй</strong></button>
-              <button disabled={busy} onClick={() => chooseAvatar("male")}><span>👨🏻</span><strong>Эрэгтэй</strong></button>
-            </div>
-            <span className="privacy-note">Сонголтоо дараа нь сольж болно.</span>
-          </section>
-        </div>
-      )}
     </main>
   );
 }

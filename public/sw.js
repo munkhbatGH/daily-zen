@@ -1,8 +1,9 @@
-const CACHE_NAME = "daily-zen-v3";
+const CACHE_NAME = "daily-zen-v4";
 const BASE_PATH = new URL(self.registration.scope).pathname.replace(/\/$/, "");
 const APP_ROOT = `${BASE_PATH}/`;
 const APP_SHELL = [
   APP_ROOT,
+  `${APP_ROOT}report/`,
   `${APP_ROOT}manifest.webmanifest`,
   `${APP_ROOT}icon.svg?v=2`,
 ];
@@ -27,9 +28,11 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(event.request).then((response) => {
         const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(APP_ROOT, copy));
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
-      }).catch(() => caches.match(APP_ROOT)),
+      }).catch(() =>
+        caches.match(event.request).then((cached) => cached ?? caches.match(APP_ROOT)),
+      ),
     );
     return;
   }
