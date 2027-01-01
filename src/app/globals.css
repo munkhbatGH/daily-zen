@@ -94,11 +94,22 @@ h1, h2, p { margin-top: 0; }
 .report-page h1 { margin-bottom: 8px; }
 .report-card { margin-top: 28px; padding: 28px 30px 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .report-heading { display: flex; align-items: center; justify-content: space-between; }
+.report-heading-actions { display: flex; align-items: center; gap: 10px; }
 .report-score { margin: 3px 0 0; font-size: 35px; font-weight: 600; letter-spacing: -1px; }
 .report-score span { color: #897b97; font-size: 18px; }
 .report-completed { display: flex; align-items: center; gap: 7px; padding: 9px 11px; color: #746386; background: #f0edf3; border-radius: 8px; font-size: 11px; }
+.report-period-toggle { display: flex; gap: 2px; padding: 3px; background: var(--surface-soft); border-radius: 9px; }
+.report-period-toggle button { padding: 7px 9px; color: var(--muted); background: transparent; border: 0; border-radius: 7px; cursor: pointer; font-size: 10px; }
+.report-period-toggle button.selected { color: var(--accent-strong); background: var(--surface); box-shadow: 0 1px 3px rgb(44 39 50 / 12%); }
+.report-date-picker { margin-top: 17px; display: grid; grid-template-columns: minmax(78px, .7fr) minmax(0, 1.3fr); gap: 10px; max-width: 330px; }
+.report-date-picker label { display: grid; gap: 5px; color: var(--muted); font-size: 10px; }
+.report-date-picker select { width: 100%; height: 38px; padding: 0 10px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: 16px; }
 .week-chart { height: 194px; margin-top: 22px; padding: 0 8px; display: flex; justify-content: space-around; border-bottom: 1px solid var(--line); }
-.chart-column { width: 42px; display: flex; flex-direction: column; align-items: center; }
+.chart-column { width: 42px; flex: 0 0 42px; display: flex; flex-direction: column; align-items: center; padding: 0; color: inherit; background: transparent; border: 0; cursor: pointer; }
+.chart-column:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.chart-column.selected .chart-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+.month-chart { justify-content: flex-start; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; }
+.month-chart .chart-column { width: 29px; flex-basis: 29px; }
 .chart-count { height: 20px; color: #84758e; font-size: 10px; }
 .chart-track { width: 23px; height: 130px; display: flex; align-items: end; background: #f0edf2; border-radius: 8px 8px 4px 4px; overflow: hidden; }
 .chart-bar { width: 100%; min-height: 3px; background: #c9c0d3; border-radius: 8px 8px 3px 3px; transition: height .2s; }
@@ -106,6 +117,19 @@ h1, h2, p { margin-top: 0; }
 .chart-label { margin-top: 9px; color: #8d8790; text-align: center; font-size: 9px; }
 .chart-label small { display: block; margin-top: 3px; font-size: 9px; }
 .chart-label.current-day { color: #6f607f; font-weight: 700; }
+.selected-day-detail { margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--line); }
+.selected-day-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.selected-day-heading .summary-label { margin-bottom: 5px; font-size: 9px; letter-spacing: .8px; }
+.selected-day-heading h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 17px; font-weight: 500; }
+.selected-day-heading > span { color: var(--muted); font-size: 10px; white-space: nowrap; }
+.selected-day-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.selected-day-list li { min-height: 39px; display: flex; align-items: center; gap: 9px; color: var(--muted); border-top: 1px solid var(--line); font-size: 11px; }
+.selected-day-list li svg { flex: 0 0 auto; color: #aaa3ae; }
+.selected-day-list li.completed svg,
+.selected-day-list li.completed strong { color: var(--accent-strong); }
+.selected-day-list li > span { flex: 1; }
+.selected-day-list li strong { color: var(--muted); font-size: 10px; font-weight: 500; }
+.selected-day-empty { margin: 14px 0 0; color: var(--muted); font-size: 11px; }
 .report-insight { margin-top: 21px; padding: 13px 15px; display: flex; align-items: center; gap: 11px; background: #f6f3ee; border-radius: 10px; }
 .insight-icon { color: #b99b74; font-size: 20px; }
 .report-insight p { margin: 0; color: #817b84; font-size: 10px; line-height: 1.6; }
@@ -208,6 +232,7 @@ h1, h2, p { margin-top: 0; }
 [data-theme="dark"] .delete-button:hover { color: #e2a99b; background: #382723; }
 [data-theme="dark"] .soft-footer { color: #a29ba7; }
 [data-theme="dark"] .report-completed { color: #cbbde0; background: #332e3b; }
+[data-theme="dark"] .report-period-toggle button.selected { background: #393540; }
 [data-theme="dark"] .chart-track { background: #302c37; }
 [data-theme="dark"] .chart-bar { background: #706481; }
 [data-theme="dark"] .chart-bar.today-bar { background: #b5a6ca; }
@@ -266,9 +291,14 @@ h1, h2, p { margin-top: 0; }
   .delete-button { opacity: 1; width: 28px; }
   .report-page { margin-top: 38px; }
   .report-card { padding: 21px 15px 16px; }
+  .report-heading { align-items: flex-start; }
+  .report-heading-actions { flex-direction: column; align-items: flex-end; gap: 7px; }
   .report-completed { padding: 8px; font-size: 9px; }
   .week-chart { padding: 0; }
   .chart-column { width: 34px; }
+  .month-chart { gap: 7px; }
+  .month-chart .chart-column { width: 27px; flex-basis: 27px; }
+  .selected-day-heading h2 { font-size: 15px; }
   .report-summary { padding: 3px 13px; }
   .soft-footer { font-size: 9px; }
 }

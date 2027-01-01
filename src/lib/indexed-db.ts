@@ -94,10 +94,7 @@ function runRequest<T>(
   );
 }
 
-export async function getDashboard(
-  start: string,
-  end: string,
-): Promise<Dashboard> {
+export async function getDashboard(): Promise<Dashboard> {
   const database = await openDatabase();
 
   return new Promise((resolve, reject) => {
@@ -116,7 +113,7 @@ export async function getDashboard(
       resolve({
         profile: { avatar: profile?.avatar ?? null },
         routines: routinesRequest.result as Routine[],
-        checkins: checkins.filter((item) => item.date >= start && item.date <= end),
+        checkins,
       });
     };
     transaction.onerror = () => {
