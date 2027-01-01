@@ -1,9 +1,10 @@
-const CACHE_NAME = "daily-zen-v4";
+const CACHE_NAME = "daily-zen-v5";
 const BASE_PATH = new URL(self.registration.scope).pathname.replace(/\/$/, "");
 const APP_ROOT = `${BASE_PATH}/`;
 const APP_SHELL = [
   APP_ROOT,
   `${APP_ROOT}report/`,
+  `${APP_ROOT}settings/`,
   `${APP_ROOT}manifest.webmanifest`,
   `${APP_ROOT}icon.svg?v=2`,
 ];

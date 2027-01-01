@@ -6,9 +6,10 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { localDate } from "@/lib/dates";
 import type { Avatar, Dashboard } from "@/lib/indexed-db";
+import { isQuietTime, readQuietHours } from "@/lib/reminders";
 
 type Props = {
-  active: "today" | "report";
+  active: "today" | "report" | "settings";
   dashboard: Dashboard;
   busy: boolean;
   onAvatarChange: (avatar: Avatar) => void;
@@ -66,6 +67,14 @@ export default function AppHeader({
         Notification.permission === "granted" &&
         Date.now() - lastReminderAt.current >= 30 * 60 * 1000
       ) {
+        let quietHours;
+        try {
+          quietHours = readQuietHours();
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : "Тохиргоог уншиж чадсангүй.");
+          return;
+        }
+        if (isQuietTime(new Date(), quietHours)) return;
         navigator.serviceWorker.ready
           .then((registration) =>
             registration
@@ -159,16 +168,15 @@ export default function AppHeader({
               <Bell size={15} /> Сануулагч
             </button>
           )}
-          <button
+          <Link
             className="avatar-button"
-            title="Аватар солих"
-            onClick={() =>
-              onAvatarChange(dashboard.profile.avatar === "male" ? "female" : "male")
-            }
-            disabled={busy}
+            href="/settings"
+            title="Тохиргоо нээх"
+            aria-label="Тохиргоо нээх"
+            aria-current={active === "settings" ? "page" : undefined}
           >
             {dashboard.profile.avatar === "female" ? "👩🏻" : "👨🏻"}
-          </button>
+          </Link>
         </div>
       </header>
       {!dashboard.profile.avatar && (
