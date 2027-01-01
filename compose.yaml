@@ -1,0 +1,16 @@
+services:
+  app:
+    image: ghcr.io/munkhbatgh/daily-zen:main
+    build: .
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      DATABASE_PATH: /app/data/daily-zen.db
+    ports:
+      - "3000:3000"
+    volumes:
+      - daily-zen-data:/app/data
+
+volumes:
+  daily-zen-data:

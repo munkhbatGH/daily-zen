@@ -1,0 +1,13 @@
+{
+  "name": "Daily Zen — Өдөр бүр өөртөө",
+  "short_name": "Daily Zen",
+  "description": "Өдөр тутмын дадал, ажлаа тэмдэглэж, тайван ахиц гарга.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f3ee",
+  "theme_color": "#f6f3ee",
+  "lang": "mn",
+  "icons": [
+    { "src": "/icon.svg?v=2", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
